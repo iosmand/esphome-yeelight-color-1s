@@ -1,0 +1,132 @@
+# ==============================================================================
+# Safe Initial Transition & Pin Discovery Firmware (Probe)
+# Use this as your FIRST flash over miIO.ota when migrating an unknown or
+# unverified ESP32 Yeelight / Xiaomi bulb (or if you want to dump the inactive
+# stock OTA slot before overwriting it on your second flash).
+#
+# Optional: if building inside syssi/esphome-yeelight-ceiling-light, uncomment:
+# packages:
+#   flash_probe: !include flash_probe.yaml
+# ==============================================================================
+
+esphome:
+  name: yeelight-color4
+  friendly_name: Yeelight Color 1S Probe
+
+esp32:
+  board: esp32doit-devkit-v1
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      # Safe defaults for all ESP32 Yeelight generations (single-core SOLO + no-MD5 stock table)
+      CONFIG_FREERTOS_UNICORE: y
+      CONFIG_PARTITION_TABLE_MD5: n
+    advanced:
+      ignore_efuse_mac_crc: true
+      ignore_efuse_custom_mac: true
+
+logger:
+  level: DEBUG
+  baud_rate: 0
+
+api:
+  encryption:
+    key: !secret yeelight_api_key
+
+ota:
+  - platform: esphome
+    encryption:
+  - platform: web_server
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  min_auth_mode: WPA2
+  ap:
+    ssid: "Yeelight-Probe-Fallback"
+    password: !secret yeelight_ap_password
+
+captive_portal:
+
+web_server:
+  port: 8080
+  version: 3
+
+# Adjust these pins to match the candidates extracted from your model's stock firmware.
+# Below are the verified YLDP13YL (yeelink.light.color4) pins in non-inverted probe mode:
+power_supply:
+  - id: led_power
+    pin: GPIO4
+
+output:
+  - platform: ledc
+    id: ch0_gpio13
+    pin: GPIO13
+    frequency: 1000Hz
+    power_supply: led_power
+  - platform: ledc
+    id: ch1_gpio14
+    pin: GPIO14
+    frequency: 1000Hz
+    power_supply: led_power
+  - platform: ledc
+    id: ch2_gpio5
+    pin: GPIO5
+    frequency: 1000Hz
+    power_supply: led_power
+  - platform: ledc
+    id: ch3_gpio15
+    pin: GPIO15
+    frequency: 1000Hz
+    power_supply: led_power
+  - platform: ledc
+    id: ch4_gpio2
+    pin: GPIO2
+    frequency: 1000Hz
+    power_supply: led_power
+
+# 5 independent sliders on http://<bulb-ip>:8080 for safe channel/polarity identification
+light:
+  - platform: monochromatic
+    name: "CH0 GPIO13"
+    id: light_ch0
+    output: ch0_gpio13
+    restore_mode: ALWAYS_OFF
+    default_transition_length: 200ms
+    gamma_correct: 0
+
+  - platform: monochromatic
+    name: "CH1 GPIO14"
+    id: light_ch1
+    output: ch1_gpio14
+    restore_mode: ALWAYS_OFF
+    default_transition_length: 200ms
+    gamma_correct: 0
+
+  - platform: monochromatic
+    name: "CH2 GPIO5"
+    id: light_ch2
+    output: ch2_gpio5
+    restore_mode: ALWAYS_OFF
+    default_transition_length: 200ms
+    gamma_correct: 0
+
+  - platform: monochromatic
+    name: "CH3 GPIO15"
+    id: light_ch3
+    output: ch3_gpio15
+    restore_mode: ALWAYS_OFF
+    default_transition_length: 200ms
+    gamma_correct: 0
+
+  - platform: monochromatic
+    name: "CH4 GPIO2"
+    id: light_ch4
+    output: ch4_gpio2
+    restore_mode: ALWAYS_OFF
+    default_transition_length: 200ms
+    gamma_correct: 0
+
+button:
+  - platform: restart
+    name: "Restart"
